@@ -221,6 +221,55 @@
             min-width: 0;
         }
 
+        .end-circle {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+            background-image: url('end.jpeg');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            user-select: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            min-width: 0;
+            flex-shrink: 0;
+            margin-left: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .end-circle::before {
+            content: '';
+            display: none;
+        }
+
+        .end-circle:hover:not(.checked) {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .end-circle.checked {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            background-image: url('end.jpeg');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(16, 185, 129, 0.5);
+        }
+
+        .end-circle.checked::before {
+            display: none;
+        }
+
         .circle {
             aspect-ratio: 1;
             background: linear-gradient(135deg, #3f4149 0%, #2d2d3d 100%);
@@ -450,6 +499,11 @@
             const stored = localStorage.getItem('gymScoreCards');
             if (stored) {
                 cards = JSON.parse(stored);
+                // Migrate old cards to include endCircles
+                cards = cards.map(card => ({
+                    ...card,
+                    endCircles: card.endCircles || Array(4).fill(false)
+                }));
             } else {
                 addNewCard();
             }
@@ -467,7 +521,8 @@
                     month: 'short', 
                     day: 'numeric'
                 }),
-                circles: Array(16).fill(false)
+                circles: Array(16).fill(false),
+                endCircles: Array(4).fill(false)  // One end circle per row
             };
             cards.unshift(newCard);
             saveCards();
@@ -478,6 +533,16 @@
             const card = cards.find(c => c.id === cardId);
             if (card) {
                 card.circles[circleIndex] = !card.circles[circleIndex];
+                saveCards();
+                renderCards();
+            }
+        }
+
+        function toggleEndCircle(cardId, rowIndex) {
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                if (!card.endCircles) card.endCircles = Array(4).fill(false);
+                card.endCircles[rowIndex] = !card.endCircles[rowIndex];
                 saveCards();
                 renderCards();
             }
@@ -539,9 +604,10 @@
                     <div class="rows-container">
                 `;
 
-                // Create 4 rows with 4 circles each
+                // Create 4 rows with 4 circles each + end circle
                 const rowLabels = ['Set 1', 'Set 2', 'Set 3', 'Set 4'];
                 for (let row = 0; row < 4; row++) {
+                    const endIsChecked = card.endCircles && card.endCircles[row];
                     html += `<div class="row-group">
                         <div class="row-label">${rowLabels[row]}</div>
                         <div class="circles-row">`;
@@ -556,7 +622,12 @@
                         `;
                     }
                     
-                    html += `</div></div>`;
+                    html += `</div>
+                        <div class="end-circle${endIsChecked ? ' checked' : ''}" 
+                             onclick="event.stopPropagation(); toggleEndCircle(${card.id}, ${row})"
+                             title="Mark set complete">
+                        </div>
+                    </div>`;
                 }
 
                 html += '</div>';
@@ -571,10 +642,11 @@
 
             // Update counter
             const checked = cards[0].circles.filter(c => c).length;
+            const endChecked = (cards[0].endCircles || []).filter(c => c).length;
             const total = cards[0].circles.length;
             const progressPercent = Math.round((checked / total) * 100);
             document.getElementById('cardCounter').textContent = 
-                `${checked}/${total} complete (${progressPercent}%) • ${cards.length} card${cards.length !== 1 ? 's' : ''}`;
+                `${checked}/${total} reps • ${endChecked}/4 sets • ${progressPercent}% • ${cards.length} card${cards.length !== 1 ? 's' : ''}`;
         }
 
         // Close modal when clicking outside
