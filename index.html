@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Score Card</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 12px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            flex-shrink: 0;
+            margin-bottom: 8px;
+        }
+
+        .header h1 {
+            font-size: 1.6em;
+            margin: 0;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 0.75em;
+            opacity: 0.9;
+            margin-top: 2px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-bottom: 8px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            padding: 8px 16px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .new-card-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            font-weight: bold;
+        }
+
+        .new-card-btn:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .cards-stack {
+            flex: 1;
+            perspective: 1000px;
+            position: relative;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            opacity: 0.7;
+            transform: scale(0.92) translateY(40px);
+            display: flex;
+            flex-direction: column;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card.active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            z-index: 10;
+            cursor: default;
+            border: 2px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .card:hover:not(.active) {
+            opacity: 0.8;
+            transform: scale(0.95) translateY(25px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .card-header-left {
+            flex: 1;
+        }
+
+        .card-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .card-date {
+            font-size: 0.75em;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            padding: 6px 12px;
+            font-size: 0.75em;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            border: none;
+        }
+
+        .card.active .delete-btn {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+
+        .rows-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-height: 0;
+        }
+
+        .row-group {
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 10px;
+        }
+
+        .row-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85em;
+            min-width: 45px;
+            background: rgba(16, 185, 129, 0.2);
+            border-radius: 8px;
+            padding: 0 8px;
+            flex-shrink: 0;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .circles-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .circle {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #3f4149 0%, #2d2d3d 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            user-select: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            min-width: 0;
+        }
+
+        .circle:hover:not(.checked) {
+            background: linear-gradient(135deg, #4a5159 0%, #373747 100%);
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        .circle.checked {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.2);
+            transform: scale(1);
+            border: 2px solid rgba(16, 185, 129, 0.5);
+        }
+
+        .circle.checked::after {
+            content: '✓';
+            color: white;
+            font-weight: bold;
+            font-size: 1.4em;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1em;
+            flex: 1;
+        }
+
+        .card-counter {
+            text-align: center;
+            color: white;
+            flex-shrink: 0;
+            font-size: 0.85em;
+            opacity: 0.8;
+            margin-top: 6px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 100%);
+            padding: 24px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 280px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 12px;
+            color: #1f2937;
+            font-size: 1.3em;
+        }
+
+        .modal-content p {
+            margin-bottom: 20px;
+            color: #6b7280;
+            font-size: 0.95em;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 10px;
+            font-size: 0.9em;
+        }
+
+        .confirm-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .confirm-btn:hover {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        }
+
+        .cancel-btn {
+            background: linear-gradient(135deg, #d1d5db 0%, #9ca3af 100%);
+            color: #1f2937;
+        }
+
+        .cancel-btn:hover {
+            background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+        }
+
+        /* Landscape orientation optimization */
+        @media (max-height: 500px) {
+            .container {
+                padding: 8px;
+            }
+
+            .header h1 {
+                font-size: 1.3em;
+            }
+
+            .header {
+                margin-bottom: 4px;
+            }
+
+            .controls {
+                margin-bottom: 6px;
+            }
+
+            button {
+                padding: 6px 12px;
+                font-size: 0.8em;
+            }
+
+            .card-header {
+                margin-bottom: 6px;
+            }
+
+            .row-group {
+                padding: 8px;
+                gap: 8px;
+            }
+
+            .circles-row {
+                gap: 6px;
+            }
+
+            .circle {
+                font-size: 1em;
+            }
+
+            .row-label {
+                min-width: 40px;
+                font-size: 0.75em;
+                padding: 0 6px;
+            }
+        }
+
+        /* Scrollbar styling */
+        .rows-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .rows-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .rows-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+
+        .rows-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💪 GYM SCORE</h1>
+            <p>Track your workout sets</p>
+        </div>
+
+        <div class="controls">
+            <button class="new-card-btn" onclick="addNewCard()">+ New Card</button>
+        </div>
+
+        <div class="cards-stack" id="cardsStack"></div>
+
+        <div class="card-counter" id="cardCounter"></div>
+    </div>
+
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <h2>🗑️ Delete Card?</h2>
+            <p>This action cannot be undone.</p>
+            <div class="modal-buttons">
+                <button class="cancel-btn" onclick="cancelDelete()">Cancel</button>
+                <button class="confirm-btn" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cards = [];
+        let cardToDelete = null;
+
+        // Initialize
+        loadCards();
+        renderCards();
+
+        function loadCards() {
+            const stored = localStorage.getItem('gymScoreCards');
+            if (stored) {
+                cards = JSON.parse(stored);
+            } else {
+                addNewCard();
+            }
+        }
+
+        function saveCards() {
+            localStorage.setItem('gymScoreCards', JSON.stringify(cards));
+        }
+
+        function addNewCard() {
+            const newCard = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    month: 'short', 
+                    day: 'numeric'
+                }),
+                circles: Array(16).fill(false)
+            };
+            cards.unshift(newCard);
+            saveCards();
+            renderCards();
+        }
+
+        function toggleCircle(cardId, circleIndex) {
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.circles[circleIndex] = !card.circles[circleIndex];
+                saveCards();
+                renderCards();
+            }
+        }
+
+        function bringToFront(cardId) {
+            const index = cards.findIndex(c => c.id === cardId);
+            if (index > 0) {
+                const card = cards.splice(index, 1)[0];
+                cards.unshift(card);
+                saveCards();
+                renderCards();
+            }
+        }
+
+        function deleteCard(cardId) {
+            cardToDelete = cardId;
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        function confirmDelete() {
+            if (cardToDelete) {
+                cards = cards.filter(c => c.id !== cardToDelete);
+                cardToDelete = null;
+                document.getElementById('confirmModal').classList.remove('show');
+                saveCards();
+                renderCards();
+            }
+        }
+
+        function cancelDelete() {
+            cardToDelete = null;
+            document.getElementById('confirmModal').classList.remove('show');
+        }
+
+        function renderCards() {
+            const stack = document.getElementById('cardsStack');
+            stack.innerHTML = '';
+
+            if (cards.length === 0) {
+                stack.innerHTML = '<div class="empty-state">📋 No cards yet<br>Click "New Card" to start!</div>';
+                document.getElementById('cardCounter').textContent = '';
+                return;
+            }
+
+            cards.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'card' + (index === 0 ? ' active' : '');
+                cardEl.style.zIndex = cards.length - index;
+                
+                let html = `
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <div class="card-title">💪 Workout Session</div>
+                            <div class="card-date">${card.date}</div>
+                        </div>
+                        <button class="delete-btn" onclick="event.stopPropagation(); deleteCard(${card.id})">Delete</button>
+                    </div>
+                    <div class="rows-container">
+                `;
+
+                // Create 4 rows with 4 circles each
+                const rowLabels = ['Set 1', 'Set 2', 'Set 3', 'Set 4'];
+                for (let row = 0; row < 4; row++) {
+                    html += `<div class="row-group">
+                        <div class="row-label">${rowLabels[row]}</div>
+                        <div class="circles-row">`;
+                    
+                    for (let col = 0; col < 4; col++) {
+                        const circleIndex = row * 4 + col;
+                        const isChecked = card.circles[circleIndex];
+                        html += `
+                            <div class="circle${isChecked ? ' checked' : ''}" 
+                                 onclick="event.stopPropagation(); toggleCircle(${card.id}, ${circleIndex})">
+                            </div>
+                        `;
+                    }
+                    
+                    html += `</div></div>`;
+                }
+
+                html += '</div>';
+                cardEl.innerHTML = html;
+
+                if (index > 0) {
+                    cardEl.onclick = () => bringToFront(card.id);
+                }
+
+                stack.appendChild(cardEl);
+            });
+
+            // Update counter
+            const checked = cards[0].circles.filter(c => c).length;
+            const total = cards[0].circles.length;
+            const progressPercent = Math.round((checked / total) * 100);
+            document.getElementById('cardCounter').textContent = 
+                `${checked}/${total} complete (${progressPercent}%) • ${cards.length} card${cards.length !== 1 ? 's' : ''}`;
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+            if (e.target.id === 'confirmModal') {
+                cancelDelete();
+            }
+        });
+    </script>
+</body>
+</html>
